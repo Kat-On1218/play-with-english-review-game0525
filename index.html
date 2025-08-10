@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Play with English! — Review Game (Vanilla JS)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --blue: #2563eb;
+      --blue-700: #1d4ed8;
+      --blue-100: #dbeafe;
+      --purple-100: #efe9fb;
+      --pink-100: #fde2e7;
+      --green: #16a34a;
+      --red: #dc2626;
+      --gray-900: #111827;
+      --gray-700: #374151;
+      --gray-600: #4b5563;
+      --gray-300: #d1d5db;
+      --gray-200: #e5e7eb;
+      --white: #ffffff;
+      --shadow: 0 6px 20px rgba(0,0,0,.08);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(135deg, var(--blue-100), var(--purple-100), var(--pink-100));
+      min-height: 100vh; padding: 24px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header.card, main.card {
+      background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 16px 20px; margin-bottom: 24px;
+    }
+    main.card { padding: 24px; }
+    .row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    .spacer { flex: 1; }
+    .btn {
+      border: none; border-radius: 12px; padding: 10px 14px; font-weight: 700; cursor: pointer;
+      transition: transform .1s ease, background .15s ease, opacity .15s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn.blue { background: var(--blue); color: white; }
+    .btn.blue:hover { background: var(--blue-700); }
+    .btn.gray { background: var(--gray-600); color: white; }
+    .btn.gray:hover { background: #374151; }
+    .btn.green { background: var(--green); color: white; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px;
+      background: #f3f4f6; color: var(--gray-900); font-weight: 700;
+    }
+    .hearts span { font-size: 22px; }
+    .score span { font-size: 22px; }
+    .calendar {
+      width: 44px; height: 44px; border-radius: 10px; overflow: hidden;
+      display: inline-flex; flex-direction: column; border: 2px solid #1f2937; font-weight: 800;
+    }
+    .calendar-top {
+      background: #ef4444; color: white; text-align: center; font-size: 10px; line-height: 16px; height: 16px;
+      letter-spacing: .06em;
+    }
+    .calendar-bottom {
+      flex: 1; background: white; color: #111827; display: flex; align-items: center; justify-content: center; font-size: 18px;
+    }
+    .grid { display: grid; gap: 16px; }
+    @media (min-width: 720px) { .grid.cols-2 { grid-template-columns: repeat(2, 1fr); } }
+    .topic {
+      background: white; border: 2px solid var(--gray-200); border-radius: 16px; padding: 20px; text-align: center; cursor: pointer;
+      transition: box-shadow .15s ease, border-color .15s ease;
+    }
+    .topic:hover { box-shadow: var(--shadow); border-color: var(--blue); }
+    .topic .icon { font-size: 32px; margin-bottom: 8px; }
+    .title { font-size: 28px; font-weight: 800; color: #1e3a8a; margin: 12px 0 4px; }
+    .subtitle { color: var(--gray-700); margin: 0 0 10px; }
+    .question { font-size: 22px; font-weight: 800; color: var(--gray-900); margin: 8px 0 16px; }
+    .big-emoji { font-size: clamp(40px, 8vw, 96px); margin-bottom: 6px; }
+    .options { display: grid; gap: 12px; }
+    @media (min-width: 720px) { .options { grid-template-columns: repeat(2, 1fr); } }
+    .option-btn {
+      border: 4px solid var(--blue); background: white; color: #0f172a; font-weight: 800;
+      border-radius: 16px; padding: 14px; cursor: pointer; transition: background .15s ease, transform .05s ease;
+    }
+    .option-btn:hover { background: #eff6ff; }
+    .option-btn.correct { background: #dcfce7; border-color: #22c55e; color: #14532d; }
+    .option-btn.wrong { background: #fee2e2; border-color: #ef4444; color: #7f1d1d; }
+    .option-btn.selected { background: #eef2ff; border-color: #6366f1; box-shadow: inset 0 0 0 2px rgba(99,102,241,.25); }
+    .muted { color: #6b7280; }
+    .banner { margin-top: 18px; text-align: center; }
+    .banner .good { color: #166534; font-weight: 800; font-size: 22px; }
+    .banner .bad { color: #991b1b; font-weight: 800; font-size: 22px; }
+    .progress { width: 100%; height: 10px; background: #dbeafe; border-radius: 999px; overflow: hidden; }
+    .bar { height: 100%; background: var(--blue); width: 0%; transition: width .25s ease; }
+    .section { background: #eff6ff; border: 2px solid #93c5fd; border-radius: 16px; padding: 16px; margin-bottom: 18px; text-align: center; }
+    .center { text-align: center; }
+    .lg { font-size: 18px; }
+    .badge {
+      display: inline-block; padding: 8px 12px; border-radius: 999px; background: #fef3c7; color: #92400e; font-weight: 800; border: 2px solid #f59e0b;
+    }
+    @keyframes shake {
+      10%, 90% { transform: translateX(-1px); }
+      20%, 80% { transform: translateX(2px); }
+      30%, 50%, 70% { transform: translateX(-4px); }
+      40%, 60% { transform: translateX(4px); }
+    }
+    .shake { animation: shake .28s ease-in-out both; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card" id="header"></header>
+    <main class="card" id="main"></main>
+  </div>
+
+  <script>
+    // ---------- helpers ----------
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const todayStr = () => new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    const todayDay = () => new Date().getDate();
+    const speak = (t) => {
+      if (S.muted) return;
+      if (!('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(t);
+      speechSynthesis.speak(u);
+    };
+
+    // ---------- data (5 Q each) ----------
+    const TOPICS = {
+      time: {
+        emoji: "⏰", title: "Time", desc: "What time is it?",
+        qs: [
+          { q: "What time is it?", img:"🕐", label:"One o'clock", ans:"It's one o'clock", opts:["It's one o'clock","It's two o'clock","It's three o'clock","It's twelve o'clock"] },
+          { q: "What time is it?", img:"🕒", label:"Three o'clock", ans:"It's three o'clock", opts:["It's three o'clock","It's five o'clock","It's nine o'clock","It's seven o'clock"] },
+          { q: "What time is it?", img:"🕕", label:"Six o'clock", ans:"It's six o'clock", opts:["It's four o'clock","It's six o'clock","It's eight o'clock","It's ten o'clock"] },
+          { q: "What time is it?", img:"🕘", label:"Nine o'clock", ans:"It's nine o'clock", opts:["It's nine o'clock","It's eleven o'clock","It's two o'clock","It's twelve o'clock"] },
+          { q: "What time is it?", img:"🕛", label:"Twelve o'clock", ans:"It's twelve o'clock", opts:["It's one o'clock","It's seven o'clock","It's twelve o'clock","It's ten o'clock"] },
+        ]
+      },
+      feelings: {
+        emoji: "😊", title: "Feelings", desc: "How are you feeling?",
+        qs: [
+          { q:"How are you feeling?", img:"😐", label:"Bored", ans:"I'm bored",   opts:["I'm bored","I'm happy","I'm excited","I'm sleepy"] },
+          { q:"How are you feeling?", img:"🤩", label:"Excited", ans:"I'm excited", opts:["I'm bored","I'm excited","I'm shy","I'm hungry"] },
+          { q:"How are you feeling?", img:"😴", label:"Sleepy", ans:"I'm sleepy", opts:["I'm sleepy","I'm scared","I'm silly","I'm strong"] },
+          { q:"How are you feeling?", img:"😃", label:"Happy", ans:"I'm happy",  opts:["I'm happy","I'm sick","I'm nervous","I'm angry"] },
+          { q:"What happened?",        img:"⏰", label:"Overslept", ans:"I overslept", opts:["I overslept","I'm shy","I'm hungry","I'm sick"] },
+        ]
+      },
+      weather: {
+        emoji:"☀️", title:"Weather", desc:"How is the weather?",
+        qs: [
+          { q:"How is the weather?", img:"☀️", label:"Sunny", ans:"It's sunny", opts:["It's sunny","It's rainy","It's cloudy","It's windy"] },
+          { q:"How is the weather?", img:"☁️", label:"Cloudy", ans:"It's cloudy", opts:["It's cold","It's cloudy","It's hot","It's foggy"] },
+          { q:"How is the weather?", img:"🌧️", label:"Rainy", ans:"It's rainy", opts:["It's rainy","It's windy","It's sunny","It's warm"] },
+          { q:"How is the weather?", img:"❄️", label:"Cold",  ans:"It's cold",  opts:["It's hot","It's cold","It's humid","It's cool"] },
+          { q:"How is the weather?", img:"💦", label:"Humid", ans:"It's humid", opts:["It's humid","It's stormy","It's cloudy","It's hot"] },
+        ]
+      },
+      months: {
+        emoji:"📅", title:"Months", desc:"Months of the year.",
+        qs: [
+          { q:"What is the first month?", img:"🎉", label:"January", ans:"January", opts:["January","February","March","April"] },
+          { q:"What is the last month?",  img:"🎊", label:"December", ans:"December", opts:["October","November","December","January"] },
+          { q:"What month comes after July?", img:"🗓️", label:"August", ans:"August", opts:["June","August","October","September"] },
+          { q:"What month comes before September?", img:"🗓️", label:"August", ans:"August", opts:["July","May","August","October"] },
+          { q:"Which is a spring month (JP school year)?", img:"🌸", label:"April", ans:"April", opts:["April","August","December","January"] },
+        ]
+      }
+    };
+
+    // ---------- state ----------
+    const S = {
+      view: 'menu',   // 'menu' | 'play' | 'result' | 'gameOver'
+      topicKey: null,
+      qIndex: 0,
+      score: 0,
+      hearts: 3,
+      showBanner: false,
+      lastCorrect: null,
+      muted: false,
+      selected: null,
+      checked: false,
+      nextEnabled: false
+    };
+
+    // ---------- header ----------
+    function renderHeader() {
+      const el = $('#header');
+      el.innerHTML = `
+        <div class="row">
+          <div class="row" style="gap:20px; align-items:center">
+            <div class="hearts" aria-label="Lives">
+              ${'❤️'.repeat(S.hearts).split('').map(()=>'<span style="color:#ef4444">❤️</span>').join('')}
+              ${'🤍'.repeat(3 - S.hearts).split('').map(()=>'<span style="color:#d1d5db">❤️</span>').join('')}
+            </div>
+            <div class="score pill" aria-label="Score"><span>⭐</span><strong>${S.score}</strong></div>
+            <div class="row" style="gap:10px; align-items:center" aria-label="Today">
+              <div class="calendar" title="Today">
+                <div class="calendar-top">TODAY</div>
+                <div class="calendar-bottom">${todayDay()}</div>
+              </div>
+              <strong>${todayStr()}</strong>
+            </div>
+          </div>
+          <div class="spacer"></div>
+          <button class="btn gray" id="btnMute">${S.muted ? '🔇 Voice Off' : '🔈 Voice On'}</button>
+          <button class="btn gray" id="btnMenu">🔄 Return to Menu</button>
+        </div>
+      `;
+      $('#btnMenu').onclick = () => { resetAll(); S.view = 'menu'; render(); };
+      $('#btnMute').onclick = () => { S.muted = !S.muted; renderHeader(); };
+    }
+
+    // ---------- main view router ----------
+    function renderMain() {
+      const m = $('#main');
+      if (S.view === 'menu') return m.replaceChildren(renderMenu());
+      if (S.view === 'play') return m.replaceChildren(renderPlay());
+      if (S.view === 'result') return m.replaceChildren(renderResult());
+      if (S.view === 'gameOver') return m.replaceChildren(renderGameOver());
+    }
+    function render() { renderHeader(); renderMain(); }
+
+    // ---------- menu ----------
+    function renderMenu() {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = `
+        <div class="center" style="margin-bottom:16px">
+          <div class="title">🎓 Play with English!</div>
+          <div class="lg muted">Week 97 Review Game</div>
+        </div>
+        <div class="section">
+          <div class="lg"><strong>${todayStr()}</strong></div>
+          <div class="muted">Time to review today's lesson!</div>
+        </div>
+        <div>
+          <h3 class="subtitle" style="font-weight:800; font-size:20px">Choose a topic to practice:</h3>
+          <div class="grid cols-2">
+            ${Object.entries(TOPICS).map(([k,t]) => `
+              <div class="topic" data-k="${k}">
+                <div class="icon" aria-hidden="true">${t.emoji}</div>
+                <div style="font-weight:800; font-size:18px">${t.title}</div>
+                <div class="muted">${t.desc} ›</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      wrap.querySelectorAll('.topic').forEach(x => x.onclick = () => startTopic(x.dataset.k));
+      return wrap;
+    }
+
+    // ---------- play ----------
+    function renderPlay() {
+      const t = TOPICS[S.topicKey];
+      const q = t.qs[S.qIndex];
+      const progress = ((S.qIndex + 1) / t.qs.length) * 100;
+
+      const wrap = document.createElement('div');
+
+      // header block for topic
+      const block = document.createElement('div');
+      block.className = 'section';
+      block.innerHTML = `
+        <div class="title" style="font-size:24px; color:#1e40af; margin:0 0 6px">${t.emoji} ${t.title}</div>
+        <div class="muted" style="margin-bottom:10px">${t.desc}</div>
+        <div class="progress"><div class="bar" style="width:${progress}%"></div></div>
+        <div class="muted" style="margin-top:6px">Question ${S.qIndex + 1} of ${t.qs.length}</div>
+      `;
+      wrap.appendChild(block);
+
+      // question area
+      const qa = document.createElement('div');
+      qa.className = 'center';
+      qa.innerHTML = `
+        <div class="big-emoji" role="img" aria-label="${q.label || q.ans}">${q.img}</div>
+        <div class="question">${q.q}</div>
+        <button class="btn blue" id="listenBtn">🔊 Listen</button>
+      `;
+      wrap.appendChild(qa);
+      qa.querySelector('#listenBtn').onclick = () => speak(q.q);
+
+      // options (selectable)
+      const opts = document.createElement('div');
+      opts.className = 'options';
+      q.opts.forEach(opt => {
+        const b = document.createElement('button');
+        b.className = 'option-btn';
+        if (S.selected === opt && !S.checked) b.classList.add('selected');
+        if (S.checked) {
+          b.disabled = true;
+          if (opt === q.ans) b.classList.add('correct');
+          if (opt === S.selected && S.selected !== q.ans) b.classList.add('wrong');
+        }
+        b.textContent = opt;
+        b.onclick = () => {
+          if (S.checked) return;
+          S.selected = opt;
+          renderMain();
+        };
+        opts.appendChild(b);
+      });
+      wrap.appendChild(opts);
+
+      // FEEDBACK BANNER (between Submit and Next)
+      if (S.checked && S.showBanner) {
+        const fb = document.createElement('div');
+        fb.className = 'banner';
+        fb.setAttribute('aria-live', 'polite');
+        fb.innerHTML = S.lastCorrect
+          ? `<div class="good">✅ Correct! Great job!</div>
+             <div class="muted">Answer: <span class="badge">${q.ans}</span></div>`
+          : `<div class="bad">❌ Try again!</div>
+             <div class="muted">Correct answer: <span class="badge">${q.ans}</span></div>`;
+        wrap.appendChild(fb);
+      }
+
+      // controls: Submit / Next
+      const controls = document.createElement('div');
+      controls.style = 'margin-top:14px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;';
+
+      // Submit
+      const submitBtn = document.createElement('button');
+      submitBtn.className = 'btn blue';
+      submitBtn.id = 'submitBtn';
+      submitBtn.textContent = '✅ Submit';
+      if (!S.selected || S.checked) {
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = '.5';
+        submitBtn.style.cursor = 'not-allowed';
+      }
+      submitBtn.onclick = () => submitAnswer();
+      controls.appendChild(submitBtn);
+
+      // Next (only after feedback delay)
+      if (S.checked && S.nextEnabled) {
+        const nextBtn = document.createElement('button');
+        nextBtn.className = 'btn blue';
+        nextBtn.id = 'nextBtn';
+        nextBtn.textContent = '➡️ Next';
+        nextBtn.onclick = () => nextStep();
+        controls.appendChild(nextBtn);
+      }
+
+      wrap.appendChild(controls);
+
+      return wrap;
+    }
+
+    // ---------- result ----------
+    function renderResult() {
+      const wrap = document.createElement('div');
+      const badge = S.score >= 200 ? "🏅 Gold Star Learner"
+                 : S.score >= 120 ? "🥈 Silver Star Learner"
+                 : S.score >= 60  ? "🥉 Bronze Star Learner"
+                 : "⭐ Starter Star";
+      wrap.innerHTML = `
+        <div class="center" style="margin-bottom:18px">
+          <div class="big-emoji">🎉</div>
+          <div class="title" style="margin:0 0 6px; color:#16a34a">All Done!</div>
+          <div class="lg">Topic: <strong>${TOPICS[S.topicKey].title}</strong></div>
+        </div>
+        <div class="section" style="max-width:520px; margin:0 auto 18px">
+          <div class="lg"><strong>Score:</strong> ${S.score} points</div>
+          <div class="lg"><strong>Lives left:</strong> ${S.hearts} / 3</div>
+          <div style="margin-top:12px"><span class="badge">${badge}</span></div>
+        </div>
+        <div class="center" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap">
+          <button class="btn green" id="playAgain">🔁 Play Again</button>
+          <button class="btn blue" id="menuBtn">🏠 Return to Menu</button>
+        </div>
+      `;
+      wrap.querySelector('#playAgain').onclick = () => { restartTopic(); render(); };
+      wrap.querySelector('#menuBtn').onclick = () => { resetAll(); S.view='menu'; render(); };
+      return wrap;
+    }
+
+    // ---------- game over ----------
+    function renderGameOver() {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = `
+        <div class="center" style="margin-bottom:18px">
+          <div class="big-emoji">💔</div>
+          <div class="title" style="margin:0 0 6px; color:#dc2626">Game Over</div>
+          <div class="lg muted">Don't worry — keep practicing!</div>
+          <div class="lg" style="margin-top:8px"><strong>Your score:</strong> ${S.score}</div>
+        </div>
+        <div class="center" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap">
+          <button class="btn green" id="retryTopic">🔄 Retry Topic</button>
+          <button class="btn blue" id="menuBtn">🏠 Return to Menu</button>
+        </div>
+      `;
+      wrap.querySelector('#retryTopic').onclick = () => { restartTopic(); render(); };
+      wrap.querySelector('#menuBtn').onclick = () => { resetAll(); S.view='menu'; render(); };
+      return wrap;
+    }
+
+    // ---------- logic ----------
+    function startTopic(key) {
+      S.topicKey = key;
+      S.view = 'play';
+      S.qIndex = 0;
+      S.score = 0;
+      S.hearts = 3;
+      S.showBanner = false;
+      S.lastCorrect = null;
+      S.selected = null;
+      S.checked = false;
+      S.nextEnabled = false;
+      render();
+    }
+
+    function restartTopic() {
+      S.qIndex = 0;
+      S.score = 0;
+      S.hearts = 3;
+      S.showBanner = false;
+      S.lastCorrect = null;
+      S.selected = null;
+      S.checked = false;
+      S.nextEnabled = false;
+      S.view = 'play';
+    }
+
+    function resetAll() {
+      S.topicKey = null;
+      S.qIndex = 0;
+      S.score = 0;
+      S.hearts = 3;
+      S.showBanner = false;
+      S.lastCorrect = null;
+      S.selected = null;
+      S.checked = false;
+      S.nextEnabled = false;
+    }
+
+    function submitAnswer() {
+      const t = TOPICS[S.topicKey];
+      const q = t.qs[S.qIndex];
+      if (!S.selected || S.checked) return;
+
+      const correct = S.selected === q.ans;
+
+      speak(S.selected);
+      if (correct) {
+        S.score += 10;
+      } else {
+        S.hearts -= 1;
+        setTimeout(() => speak(q.ans), 350);
+      }
+
+      S.lastCorrect = correct;
+      S.showBanner = true;    // show “Correct / Try again” now
+      S.checked = true;
+      S.nextEnabled = false;  // show Next a bit later
+
+      renderHeader(); // update hearts/score immediately
+      renderMain();   // shows banner
+
+      // Enable Next after a short beat so feedback is noticed
+      setTimeout(() => {
+        S.nextEnabled = true;
+        renderMain();
+      }, 800);
+    }
+
+    function nextStep() {
+      if (S.hearts <= 0) {
+        S.view = 'gameOver';
+        render();
+        return;
+      }
+      const t = TOPICS[S.topicKey];
+      const lastQ = S.qIndex >= t.qs.length - 1;
+      if (lastQ) {
+        S.view = 'result';
+      } else {
+        S.qIndex += 1;
+        S.selected = null;
+        S.checked = false;
+        S.showBanner = false;
+        S.nextEnabled = false;
+      }
+      render();
+    }
+
+    // ---------- boot ----------
+    render();
+  </script>
+</body>
+</html>
